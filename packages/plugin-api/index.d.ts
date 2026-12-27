@@ -2172,6 +2172,13 @@ export interface PageTheme {
  * `declare const kettu: import('@kettuai/plugin-api').KettuPage`.
  */
 export interface KettuPage {
+  /**
+   * On a text file preview with a composer, request a quote of the current selection in that
+   * pane's draft. Call synchronously in a real click handler, keeping the selection on pointer
+   * down. True means a request was made (once per click, 1 to 2,000 characters). The window
+   * chooses the file and composer, checks focus and never sends. Absent on older clients.
+   */
+  quoteSelection?(): boolean
   /** The view the page is of, and the parameters it was opened with. */
   readonly view: string
   readonly params: Readonly<Record<string, string>>

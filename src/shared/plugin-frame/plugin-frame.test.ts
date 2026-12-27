@@ -74,6 +74,18 @@ it('reads only what a page may say', () => {
   for (const said of refused) expect(readFrameSaid(said)).toBeNull()
 })
 
+it('accepts only bounded selection text and never a file or composer chosen by a page', () => {
+  expect(readFrameSaid({ t: 'quote', text: 'a\nb', path: 'other.md', sessionId: 'other' })).toEqual(
+    {
+      t: 'quote',
+      text: 'a\nb',
+    },
+  )
+  for (const text of [undefined, 4, [], {}, '', '  \n', 'a\0b', 'x'.repeat(2_001)]) {
+    expect(readFrameSaid({ t: 'quote', text })).toBeNull()
+  }
+})
+
 it('measures out so much at once and so much a second', () => {
   let now = 0
   const bucket = new Bucket(10, 20, () => now)

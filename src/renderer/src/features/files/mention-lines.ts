@@ -366,10 +366,16 @@ function typeMention(view: EditorView, text: string): void {
  * Puts `quote` in the composer of `target` as a block of its own at the caret, with the caret on a
  * line after it, which an empty line keeps out of a Markdown quote; null once it is there.
  */
-export function quoteInComposer(target: ComposerDestination, quote: string): MentionMiss | null {
+export function quoteInComposer(
+  target: ComposerDestination,
+  quote: string,
+  selection: 'replace' | 'keep' = 'replace',
+): MentionMiss | null {
   const view = composerOf(target)
   if (!view) return 'no-composer'
-  const { from, to } = view.state.selection.main
+  // An untrusted preview must never be able to delete selected draft text.
+  const { from: start, to } = view.state.selection.main
+  const from = selection === 'keep' ? to : start
   const before = view.state.sliceDoc(0, from)
   const gap = !before.trim() || before.endsWith('\n\n') ? '' : before.endsWith('\n') ? '\n' : '\n\n'
   const insert = view.state.toText(`${gap}${quote}\n\n`)

@@ -18,6 +18,8 @@ export interface PluginFrameConfig {
   theme: FrameTheme
   /** The page says how high it is, for a place that is as high as its content. */
   fit: boolean
+  /** A file preview whose enclosing pane can quote a passage. */
+  filePreview?: true
   /** A card of a reply, which has an API of its own and no plugin to talk to. */
   card?: true
 }
@@ -28,6 +30,7 @@ export const FRAME_PORT = 'kettu-plugin-frame-port'
 
 export type FrameSaid =
   | { t: 'message'; json: string }
+  | { t: 'quote'; text: string }
   | { t: 'height'; px: number }
   | { t: 'log'; text: string }
   /** The user pressed inside the page, as the browser says and the page cannot. */
@@ -62,6 +65,11 @@ function readKey(value: unknown): ForwardedKey | null {
   }
 }
 
+/** Match the inline quote limit. Do not silently truncate what the user asked to insert. */
+export function isFileQuote(text: unknown): text is string {
+  return typeof text === 'string' && text.length <= 2_000 && !!text.trim() && !text.includes('\0')
+}
+
 /** What a page said, or null for anything it may not say. */
 export function readFrameSaid(value: unknown): FrameSaid | null {
   if (typeof value !== 'object' || value === null) return null
@@ -71,6 +79,8 @@ export function readFrameSaid(value: unknown): FrameSaid | null {
     case 'pressed':
     case 'left':
       return { t }
+    case 'quote':
+      return isFileQuote(text) ? { t, text } : null
     case 'message':
       return typeof json === 'string' && json.length <= PLUGIN_FRAME_LIMITS.message
         ? { t, json }

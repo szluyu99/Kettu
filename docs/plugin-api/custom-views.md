@@ -1,12 +1,12 @@
 # Custom views
 
-A page of the plugin's own HTML, CSS and JavaScript, for what [views](./views.md) cannot draw: a board to drag cards on, a map, a graph of services. It runs in a frame of its own that has no network and reaches nothing of Kettu. All it can do is send JSON to the plugin's script and hear JSON back.
+A page of the plugin's own HTML, CSS and JavaScript, for what [views](./views.md) cannot draw: a board to drag cards on, a map, a graph of services. It runs in a frame of its own with no network access. It exchanges JSON with the plugin's script. A file preview can also ask Kettu to quote selected text.
 
 Try a view of the kind [`page`](./views.md#page) first. Kettu draws it, so it looks right in every theme, works on every client and needs no code in a window. A custom view needs such a view beside it anyway, for the clients that do not show it.
 
 ## Permission
 
-None. A page can do nothing by itself, and what it asks of the script is held to the script's permissions. Above the page Kettu writes whose it is, "Page by the plugin Release desk", which the page can neither cover nor change.
+None. What a page asks of the script is held to the script's permissions. Above the page Kettu writes whose it is, "Page by the plugin Release desk", which the page can neither cover nor change.
 
 ## Declaring one
 
@@ -120,6 +120,21 @@ declare const kettu: import('@kettuai/plugin-api').KettuPage
 ```
 
 A page starts over whenever it is opened, and Kettu may close one that is not on screen. Keep what should last in the script's [`storage`](../plugins.md).
+
+## Quote a selection in a file preview
+
+A custom `file.preview` of a text file can offer Ask when its pane has a composer. Check for the method before showing the button, including on older clients. Keep the selection on pointer down and call the method synchronously during the user's click.
+
+```js
+const ask = document.getElementById('ask')
+ask.hidden = !kettu.quoteSelection
+ask.onpointerdown = (event) => event.preventDefault()
+ask.onclick = () => {
+  if (kettu.quoteSelection?.()) window.getSelection()?.removeAllRanges()
+}
+```
+
+`quoteSelection()` accepts no arguments. It returns `true` when the page requests a quote, at most once per click, for nonblank selected text up to 2,000 UTF-16 code units. Kettu checks focus and supplies the path and target composer. The quote goes after any selected draft text and can be edited or undone. The page cannot read the draft or send it. If the pane can no longer accept a quote, the request has no effect.
 
 ## `ui.message`
 

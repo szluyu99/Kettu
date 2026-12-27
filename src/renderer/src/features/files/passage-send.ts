@@ -34,8 +34,9 @@ export function askAboutPassage(
   target: ComposerDestination,
   path: string,
   passage: FilePassage,
+  selection: 'replace' | 'keep' = 'replace',
 ): void {
-  const missed = quoteInComposer(target, fileQuote(path, passage))
+  const missed = quoteInComposer(target, fileQuote(path, passage), selection)
   if (missed === 'no-composer') toast(i18n.t('files:tree.noComposer'))
   else if (missed === 'full') toast(i18n.t('composer:attachments.limit'))
 }

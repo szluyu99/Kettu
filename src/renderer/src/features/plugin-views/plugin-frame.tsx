@@ -1,7 +1,15 @@
 // A plugin's own page in the window: a frame on an origin of its own, with no network and nothing
-// of the window in reach, whose one way out is messages with the plugin's script.
+// of the window in reach. Only a file preview can ask to quote a selection through its pane.
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react'
 import { Alert02Icon } from '@hugeicons/core-free-icons'
 import { useTranslation } from 'react-i18next'
 import { SANDBOX_FRAME_PATHS } from '@shared/artifact-policy'
@@ -24,6 +32,7 @@ import { errorMessage, type HostRequest } from '@renderer/lib/host'
 import { currentLocale } from '@renderer/lib/i18n'
 import { connectFrame, type FrameLink, type FrameStop } from '@renderer/lib/plugin-frame/connect'
 import { frameDocument } from '@renderer/lib/plugin-frame/document'
+import { FileQuoteContext } from '@renderer/lib/plugin-frame/file-quote'
 import { keepFocus } from '@renderer/lib/plugin-frame/keep-focus'
 import { onFrameTold } from '@renderer/lib/plugin-frame/told'
 import { usePluginSurfaces } from '@renderer/stores/plugin-surfaces'
@@ -171,8 +180,14 @@ function OpenFrame({
   )
 
   const [theme] = useState(frameTheme)
+  const quote = useContext(FileQuoteContext)
+  const filePreview = place.about?.kind === 'file' && quote !== null
+  const quoteSelection = useEffectEvent((text: string) => {
+    if (filePreview) quote?.(text)
+  })
   const [html] = useState(() =>
     frameDocument(page, {
+      ...(filePreview ? { filePreview: true } : {}),
       view: entry.view,
       params: entry.params,
       locale: language,
@@ -240,12 +255,17 @@ function OpenFrame({
       },
       stopped: (why) => stopRef.current(why),
       said: (said) => {
+        const clicked = () =>
+          navigator.userActivation?.isActive === true &&
+          document.activeElement === element &&
+          focus.given()
         switch (said.t) {
+          case 'quote':
+            if (clicked()) quoteSelection(said.text)
+            return
           case 'message': {
             // The browser tells the window of a click or a key in the frame; the page cannot.
-            const active = navigator.userActivation?.isActive === true
-            const clicked = active && document.activeElement === element && focus.given()
-            void say(said.json, clicked).catch((error: unknown) =>
+            void say(said.json, clicked()).catch((error: unknown) =>
               setTrouble({ code: 'request_failed', detail: errorMessage(error) }),
             )
             return

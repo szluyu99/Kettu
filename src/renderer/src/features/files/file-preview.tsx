@@ -1,4 +1,5 @@
 import { BoundedMap } from '@renderer/lib/bounded-map'
+import { FileQuoteContext } from '@renderer/lib/plugin-frame/file-quote'
 import {
   useCallback,
   useEffect,
@@ -752,7 +753,25 @@ export function FilePreview({
       )}
       <div ref={bodyRef} className="kp-doc__body">
         {preview.shown ? (
-          <FileSlot entry={preview.shown} root={fileRoot} path={relPath} file={file} />
+          <FileQuoteContext.Provider
+            value={
+              !file.agent &&
+              !file.missing &&
+              file.content?.kind === 'text' &&
+              composerTarget &&
+              !floatingChat.active
+                ? (text) =>
+                    askAboutPassage(
+                      composerTarget,
+                      displayPath,
+                      { text, lines: null, prose: true },
+                      'keep',
+                    )
+                : null
+            }
+          >
+            <FileSlot entry={preview.shown} root={fileRoot} path={relPath} file={file} />
+          </FileQuoteContext.Provider>
         ) : (
           <Body
             projectPath={projectPath}

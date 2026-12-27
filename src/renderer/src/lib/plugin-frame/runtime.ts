@@ -6,6 +6,7 @@ import { PLUGIN_FRAME_LIMITS } from '@shared/plugin-frame/policy'
 import {
   FRAME_PORT,
   FRAME_READY,
+  isFileQuote,
   type FrameSaid,
   type FrameTheme,
   type FrameTold,
@@ -71,6 +72,34 @@ function closeDoors(): void {
   Object.defineProperty(window, 'trustedTypes', { value: undefined })
 }
 
+// Capture the browser's selection before the page handles the click. A press, a synthetic
+// click or a callback after dispatch cannot reuse that gesture to write to the composer.
+function filePreview(say: (said: FrameSaid) => void) {
+  const getSelection = window.getSelection.bind(window)
+  const asText = Selection.prototype.toString
+  const phase = Object.getOwnPropertyDescriptor(Event.prototype, 'eventPhase')!.get!
+  const { apply } = Reflect
+  let click: Event | null = null
+  let text = ''
+  window.addEventListener(
+    'click',
+    (event) => {
+      click = event.isTrusted ? event : null
+      const selection = click && getSelection()
+      text = selection ? apply(asText, selection, []) : ''
+    },
+    true,
+  )
+  return {
+    quoteSelection(): boolean {
+      if (!click?.isTrusted || !apply(phase, click, []) || !isFileQuote(text)) return false
+      click = null
+      say({ t: 'quote', text })
+      return true
+    },
+  }
+}
+
 export function start(config: PluginFrameConfig): void {
   closeDoors()
 
@@ -132,6 +161,7 @@ export function start(config: PluginFrameConfig): void {
   dress()
 
   const kettu = Object.freeze({
+    ...(config.filePreview && !config.card ? filePreview(say) : {}),
     view: config.view,
     params,
     get theme() {
